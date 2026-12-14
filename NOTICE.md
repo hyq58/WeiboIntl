@@ -2,7 +2,7 @@
 
 ## 本仓库新增实现
 
-`source/` 下除 `source/vendor/` 外的本机处理代码、`tools/build-local.mjs` 与 `tests/local.test.mjs` 为 hyq58 的个人整合实现，按 Apache-2.0 提供，许可全文见 `licenses/Maasea-Apache-2.0.txt`。对应生成脚本中的第三方组件仍保留各自许可。
+`source/` 下除 `source/vendor/` 外的 YouTube 本机处理代码、`tools/build-local.mjs` 与 `tests/local.test.mjs` 为 hyq58 的个人整合实现，按 Apache-2.0 提供，许可全文见 `licenses/Maasea-Apache-2.0.txt`。对应生成脚本中的第三方组件仍保留各自许可。
 
 修改包括：保留未知字段的 protobuf 读写；独立广告 / 后台播放开关；本机配置捕获与缓存隔离；UMP 解析、认证、解密与重新加密；失配及异常回退；关闭外部网络客户端的信息流核心封装；自有 GitHub 脚本地址及模块合并。使用的协议定义原文保存在 `upstream/local-protocol/`，该目录仅供维护参考。
 
@@ -35,7 +35,9 @@
 
 ## 微博许可边界
 
-微博继承本仓库历史模块，保留 iab0x00、kokoryh、Antigravity 的来源声明。既有微博规则未附独立开源许可证，本次仅补齐时间线 jq 表达式缺失的两个右括号，过滤条件保持原样；新增 YouTube 源码的许可不覆盖或重新授权微博部分。本仓库没有把所有文件统一声明为 Apache-2.0。
+微博继承本仓库历史模块，保留 iab0x00、kokoryh、Antigravity 的来源声明。既有微博规则未附独立开源许可证。YouTube 源码的许可不覆盖微博规则及 `source/weibo.mjs`。
+
+2026-12-14 核对了 [Akegarasu 的轻享版过滤规则](https://github.com/Akegarasu/anzu-rewrites/blob/c41dc3901a9fdf93d9bee629ccac4db2614b6847/assets/scripts/weibo-lite/main.js)与 [Hey-sayiwanna 的 WeiboPure v26](https://github.com/Hey-sayiwanna/Surge-Modules/blob/67afb1d852fd09601cc5df570f6873dfb911288f/Weibo/WeiboPure.v26.js)。仅参考接口、响应结构和广告标记，自行编写 jq。关注流按外层作者关系加强筛选是本仓库的个人设置。未引入上述脚本，也未修改消息网关、会员权限、图标或首页分组。
 
 ## 2026-10-16 请求广告信号参考
 
