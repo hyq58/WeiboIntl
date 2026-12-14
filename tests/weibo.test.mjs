@@ -64,6 +64,11 @@ test('关注流广告标记被过滤，普通内容和未知元数据保持原�
 test('合并入口使用同一微博规则，当前来源哈希对应修复文件', async () => {
   const source = await read('WeiboIntl.sgmodule');
   assert.equal(source, weibo);
+  for (const name of entries) {
+    const mod = await read(name);
+    assert.ok(mod.includes('AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP'), name + ' 缺少裸 IP QUIC 阻断');
+    assert.ok(mod.includes('DOMAIN,dns.weibo.cn,REJECT'), name + ' 缺少微博 HTTPDNS 阻断');
+  }
   for (const name of entries.slice(1)) {
     const combined = await read(name);
     assert.deepEqual(bodyRules(combined), bodyRules(source));
@@ -197,16 +202,24 @@ test('评论外层、正文和根评论的广告标记均生效，普通推荐�
 });
 
 test('启动和开屏只修改广告配置，搜索话题支持数组和卡片两种响应', () => {
-  const data = { vip_info: { is_vip: 0 }, httpdns_enable_ios: 1, extra: 23 };
-  const open = jq(match(portal + 'lang=zh&a=open_app&ct=feed').expression,
-    { data: { ...data, detail_banner_ad: [{}], cytad_show_max_count: 3, uve_feed_ad: 1 } });
+  const data = { vip_info: { is_vip: 0 }, extra: 23 };
+  const openRule = match(portal + 'lang=zh&a=open_app&ct=feed').expression;
+  const open = jq(openRule, { data: { ...data, httpdns_enable_ios: 1, detail_banner_ad: [{}], cytad_show_max_count: 3, uve_feed_ad: 1 } });
   assert.deepEqual(open.data.detail_banner_ad, []);
   assert.equal(open.data.cytad_show_max_count, 0);
   assert.equal(open.data.uve_feed_ad, 0);
+  assert.equal(open.data.httpdns_enable_ios, 0);
   for (const [k, v] of Object.entries(data)) assert.deepEqual(open.data[k], v);
+  const openBool = jq(openRule, { data: { ...data, httpdns_enable_ios: true } });
+  assert.equal(openBool.data.httpdns_enable_ios, false);
+  for (const [k, v] of Object.entries(data)) assert.deepEqual(openBool.data[k], v);
+  const openNoHttpdns = jq(openRule, { data: { ...data } });
+  assert.equal(Object.hasOwn(openNoHttpdns.data, 'httpdns_enable_ios'), false);
+  for (const [k, v] of Object.entries(data)) assert.deepEqual(openNoHttpdns.data[k], v);
   const splash = jq(match(portal + 'a=get_coopen_ads').expression, { data: { ...data, display_ad: 1, ad_list: [{}] } });
   assert.equal(splash.data.display_ad, 0);
   assert.deepEqual(splash.data.ad_list, []);
+  assert.deepEqual(splash.data.vip_info, data.vip_info);
   assert.equal(splash.data.extra, 23);
   const topic = { type: 'topic', text: '广告', promotion: {} };
   const cards = [{ type: 'searchtop' }, topic, { type: 'ad' }, { is_ad: 1 }];

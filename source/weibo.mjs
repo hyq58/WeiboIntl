@@ -101,9 +101,11 @@ export const weibo = String.raw`#!name = WeiboIntl
 # 自动生成。请修改 source/weibo.mjs 后运行 npm run build。
 
 [Rule]
-# 0. 禁用微博接口 QUIC：QUIC 无法被本机 MITM 解密，App 走 QUIC 时时间线去广告会间歇失效；拒绝后回落 TCP
+# 0. 禁用 QUIC（含裸 IP UDP 443）并阻断微博自带 HTTPDNS，防止 Wi-Fi / 直连 IP 绕过域名规则与本机 MITM
+AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
 AND,((DOMAIN,api.weibo.cn),(PROTOCOL,UDP)),REJECT
 AND,((DOMAIN,weibointl.api.weibo.cn),(PROTOCOL,UDP)),REJECT
+DOMAIN,dns.weibo.cn,REJECT
 # 1. 微博官方第一方开屏与商业广告（实锤捕获 bootpreload, bootrealtime, adimg, adstrategy, vs.biz）
 DOMAIN-SUFFIX,uve.weibo.com,REJECT
 DOMAIN-SUFFIX,biz.weibo.com,REJECT
@@ -163,13 +165,15 @@ ${response(portal('get_coopen_ads'), `
   end
 `)}
 
-# 关闭启动配置中的广告开关，清空详情横幅。
+# 关闭启动配置中的广告开关与 iOS HTTPDNS，清空详情横幅。
 ${response(portal('open_app'), `
   if type == "object" and (.data | type) == "object" then
     .data += {"new_ad_status_timeline":0,"new_ad_status_hot":0,"new_ad_status_search":0,
       "uve_feed_ad":0,"uve_feed_ad_block":1,"uve_hot_ad":0,"ad_cyt_regist_enable":0} |
     if (.data.detail_banner_ad | type) == "array" then .data.detail_banner_ad = [] end |
-    if (.data.cytad_show_max_count | type) == "number" then .data.cytad_show_max_count = 0 end
+    if (.data.cytad_show_max_count | type) == "number" then .data.cytad_show_max_count = 0 end |
+    if (.data.httpdns_enable_ios | type) == "number" then .data.httpdns_enable_ios = 0
+    elif (.data.httpdns_enable_ios | type) == "boolean" then .data.httpdns_enable_ios = false end
   end
 `)}
 
