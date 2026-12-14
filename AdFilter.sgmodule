@@ -10,11 +10,9 @@
 
 [Rule]
 # 微博轻享版 / 国际版
-# 0. 禁用 QUIC（含裸 IP UDP 443）并阻断微博自带 HTTPDNS，防止 Wi-Fi / 直连 IP 绕过域名规则与本机 MITM
-AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP
+# 0. 禁用微博接口 QUIC：QUIC 无法被本机 MITM 解密，App 走 QUIC 时时间线去广告会间歇失效；拒绝后回落 TCP
 AND,((DOMAIN,api.weibo.cn),(PROTOCOL,UDP)),REJECT
 AND,((DOMAIN,weibointl.api.weibo.cn),(PROTOCOL,UDP)),REJECT
-DOMAIN,dns.weibo.cn,REJECT
 # 1. 微博官方第一方开屏与商业广告（实锤捕获 bootpreload, bootrealtime, adimg, adstrategy, vs.biz）
 DOMAIN-SUFFIX,uve.weibo.com,REJECT
 DOMAIN-SUFFIX,biz.weibo.com,REJECT
@@ -68,8 +66,8 @@ http-response-jq ^https?:\/\/api\.weibo\.cn\/2\/(?:cardlist|search\/container_(?
 # 清空开屏广告和各场景的插入槽位。
 http-response-jq ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^&]*&)*a=get_coopen_ads(?:&|$) 'if type == "object" and (.data | type) == "object" then .data += {"ad_list":[],"pic_ad":[],"gdt_video_ad_ios":[],"display_ad":0, "ad_ios_id":null,"app_ad_ios_id":null,"reserve_ad_ios_id":"","reserve_app_ad_ios_id":"", "ad_duration":604800,"ad_cd_interval":604800,"ad_type":"","spare_ad_type":"","close_cyt":1, "uve_ad_scene_insert_normal":"","uve_ad_scene_insert_search":"","uve_ad_scene_insert_video":"", "uve_ad_scene_insert_hot":"","uve_ad_scene_insert_comment":""} end'
 
-# 关闭启动配置中的广告开关与 iOS HTTPDNS，清空详情横幅。
-http-response-jq ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^&]*&)*a=open_app(?:&|$) 'if type == "object" and (.data | type) == "object" then .data += {"new_ad_status_timeline":0,"new_ad_status_hot":0,"new_ad_status_search":0, "uve_feed_ad":0,"uve_feed_ad_block":1,"uve_hot_ad":0,"ad_cyt_regist_enable":0} | if (.data.detail_banner_ad | type) == "array" then .data.detail_banner_ad = [] end | if (.data.cytad_show_max_count | type) == "number" then .data.cytad_show_max_count = 0 end | if (.data.httpdns_enable_ios | type) == "number" then .data.httpdns_enable_ios = 0 elif (.data.httpdns_enable_ios | type) == "boolean" then .data.httpdns_enable_ios = false end end'
+# 关闭启动配置中的广告开关，清空详情横幅。
+http-response-jq ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^&]*&)*a=open_app(?:&|$) 'if type == "object" and (.data | type) == "object" then .data += {"new_ad_status_timeline":0,"new_ad_status_hot":0,"new_ad_status_search":0, "uve_feed_ad":0,"uve_feed_ad_block":1,"uve_hot_ad":0,"ad_cyt_regist_enable":0} | if (.data.detail_banner_ad | type) == "array" then .data.detail_banner_ad = [] end | if (.data.cytad_show_max_count | type) == "number" then .data.cytad_show_max_count = 0 end end'
 
 # 发现页横幅和搜索话题内的推广卡片
 http-response-jq ^https?:\/\/weibointl\.api\.weibo\.cn\/portal\.php\?(?:[^&]*&)*a=trends(?:&|$) 'def ad: type == "object" and ( .type == "ad" or .is_ads == true or any((.ad_marked, .is_ad, .is_ad_card, .ads_material_info.is_ads?); IN(true, 1)) or (.promotion.type? // "") == "ad" or (.page_info.actionlog?.source? // "") == "ad" or any((.mblogtypename, .adType, .content_auth_info.content_auth_title?, .title_extra_text); IN("广告","廣告","推广","推廣","热推","熱推")) ); def clean_topics: if (.[0].type? // "") == "searchtop" then del(.[0]) end | map(select(ad | not)); def clean_cards: if (.data.search_topic | type) == "object" and (.data.search_topic.cards | type) == "array" then .data.search_topic.cards |= clean_topics end; if type == "object" and (.data | type) == "object" then del(.data.banner) | if (.data.order | type) == "array" then .data.order = ["search_topic"] end | clean_cards end'
