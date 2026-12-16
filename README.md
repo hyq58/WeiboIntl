@@ -6,6 +6,8 @@ YouTube 的个人目标是 **后台播放，以及片头和播放过程中的广
 
 ## 选择入口
 
+[小火箭主配置、Wi-Fi 模块和 Stash 远程覆写](profiles/README.md) · 构建和校验这些入口需要 Python 3.9+、PyYAML 和 jq。
+
 | 入口 | 内容 | 使用场景 |
 | --- | --- | --- |
 | [AdFilterCombined.sgmodule](https://raw.githubusercontent.com/hyq58/WeiboIntl/main/AdFilterCombined.sgmodule) | 微博及 iFansClub 通用拦截 | 使用微博和通用广告过滤 |
